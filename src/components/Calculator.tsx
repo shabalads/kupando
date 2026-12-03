@@ -3,10 +3,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Badge from "./Badge";
 import {
+  AVG_SPEED_KMH,
   breakdownText,
+  formatDuration,
+  timeText,
+  TIME_VALUE_RANGE,
   calculate,
   clampQuantity,
+  CONSUMPTION_L_PER_100_KM,
+  costPerKm,
+  DIESEL_PRICE_CZK_PER_L,
+  FUEL_COST_PER_KM_CZK,
   COST_PER_KM_CZK,
+  formatNumber,
   CZ_DETOUR_KM,
   CZ_STORE_ONE_WAY_KM,
   CZ_VERIFIED_AT,
@@ -23,6 +32,7 @@ import {
   PRODUCTS,
   SCENARIOS,
   verdictText,
+  type CostMode,
   type Currency,
   type ScenarioId,
   type TripType,
@@ -33,6 +43,7 @@ const TRIP_OPTIONS: { id: TripType; title: string; hint: string }[] = [
   { id: "detour", title: "Už mám cestu kolem (pouze zajížďka)", hint: "Cestu stejně jedete – počítají se jen kilometry navíc." },
 ];
 
+const NB = "\u00a0";
 const SCENARIO_IDS = Object.keys(SCENARIOS) as ScenarioId[];
 
 function ToggleGroup<T extends string>({
@@ -83,8 +94,16 @@ export default function Calculator() {
   const [tripType, setTripType] = useState<TripType>(SCENARIOS.default.tripType);
   const [distance, setDistance] = useState(SCENARIOS.default.distanceKm);
   const [currency, setCurrency] = useState<Currency>("CZK");
+  const [costMode, setCostMode] = useState<CostMode>("full");
+  const [timeEnabled, setTimeEnabled] = useState(false);
+  const [timeValue, setTimeValue] = useState(TIME_VALUE_RANGE.default);
 
-  const result = useMemo(() => calculate(quantities, tripType, distance), [quantities, tripType, distance]);
+  const result = useMemo(
+    () => calculate(quantities, tripType, distance, { costMode, timeValuePerHour: timeEnabled ? timeValue : null }),
+    [quantities, tripType, distance, costMode, timeEnabled, timeValue],
+  );
+  const rate = costPerKm(costMode);
+  const rateText = `${formatNumber(rate, rate % 1 === 0 ? 0 : 2)}${NB}Kč/km`;
   const verdict = verdictText(result, currency);
   const breakdown = breakdownText(result, currency);
   const range = DISTANCE_RANGE[tripType];
@@ -92,10 +111,21 @@ export default function Calculator() {
   const activeScenario = SCENARIO_IDS.find((id) => {
     const scenario = SCENARIOS[id];
     return (
+      costMode === "full" &&
+      !timeEnabled &&
       scenario.tripType === tripType &&
       scenario.distanceKm === distance &&
       scenario.quantities.every((qty, index) => qty === quantities[index])
     );
+  });
+
+  // Slevové podmínky jen u položek, které jsou opravdu v košíku.
+  const discountNotes = PRODUCTS.flatMap((product, index) => {
+    if (quantities[index] === 0) return [];
+    const notes: string[] = [];
+    if (product.czCondition !== "běžná cena") notes.push(`${product.name} v CZ: ${product.czCondition}`);
+    if (product.deCondition !== "běžná cena") notes.push(`${product.name} v DE: ${product.deCondition}`);
+    return notes;
   });
 
   const missingData = PRODUCTS.filter((product, index) => product.deMissingVerification && quantities[index] > 0);
@@ -114,6 +144,8 @@ export default function Calculator() {
     setQuantities([...scenario.quantities]);
     setTripType(scenario.tripType);
     setDistance(scenario.distanceKm);
+    setCostMode("full");
+    setTimeEnabled(false);
   };
 
   // Na mobilu jsou výsledky pod ovládáním – plovoucí lišta ukazuje verdikt průběžně.
@@ -149,6 +181,8 @@ export default function Calculator() {
           : `zajížďka ${formatKm(result.czKm)} celkem navíc`,
       basket: result.czBasket,
       transport: result.czTransport,
+      minutes: result.czMinutes,
+      timeCost: result.czTimeCost,
       total: result.czTotal,
       verifiedAt: CZ_VERIFIED_AT,
       better: result.winner === "CZ",
@@ -162,6 +196,8 @@ export default function Calculator() {
           : `zajížďka ${formatKm(result.deKm)} celkem navíc`,
       basket: result.deBasket,
       transport: result.deTransport,
+      minutes: result.deMinutes,
+      timeCost: result.deTimeCost,
       total: result.deTotal,
       verifiedAt: DE_VERIFIED_AT,
       better: result.winner === "DE",
@@ -185,7 +221,7 @@ export default function Calculator() {
         <ul aria-label="Modelové předpoklady" className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-body">
           {[
             `kurz 1 € = ${EUR_TO_CZK} Kč`,
-            `doprava ${COST_PER_KM_CZK} Kč za km`,
+            `doprava ${rateText}`,
             `česká prodejna ${formatKm(CZ_STORE_ONE_WAY_KM)} jedním směrem`,
             `zajížďka k české prodejně ${formatKm(CZ_DETOUR_KM)}`,
           ].map((item) => (
@@ -222,6 +258,14 @@ export default function Calculator() {
                       {SCENARIOS[id].label}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    disabled={result.itemCount === 0}
+                    onClick={() => setQuantities(PRODUCTS.map(() => 0))}
+                    className="min-h-11 rounded-full px-4 text-sm font-bold text-body underline-offset-4 transition hover:text-brand hover:underline disabled:opacity-40 disabled:hover:no-underline"
+                  >
+                    Vyprázdnit košík
+                  </button>
                 </div>
               </div>
 
@@ -353,6 +397,82 @@ export default function Calculator() {
                   <span>{formatKm(range.max)}</span>
                 </div>
               </div>
+
+              <div className="mt-6 border-t border-line pt-5">
+                <p id="naklady-label" className="text-sm font-bold">Náklady na kilometr</p>
+                <div role="group" aria-labelledby="naklady-label" className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {([
+                    { id: "full", title: "Celkové náklady auta", value: COST_PER_KM_CZK, digits: 0 },
+                    { id: "fuel", title: "Jen palivo", value: FUEL_COST_PER_KM_CZK, digits: 2 },
+                  ] as const).map((option) => {
+                    const selected = costMode === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setCostMode(option.id)}
+                        className={`flex min-h-11 items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm ring-inset transition ${
+                          selected ? "bg-brand-50 font-bold text-brand-800 ring-2 ring-coral" : "font-semibold text-ink ring-1 ring-line hover:ring-coral"
+                        }`}
+                      >
+                        <span>{option.title}</span>
+                        <span className="tabular">{formatNumber(option.value, option.digits)} Kč/km</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-3 text-xs leading-5 text-body">
+                  Palivo: nafta ≈ {DIESEL_PRICE_CZK_PER_L} Kč/l (průměr v ČR, prosinec 2026) × spotřeba {CONSUMPTION_L_PER_100_KM} l/100 km ={" "}
+                  {formatNumber(FUEL_COST_PER_KM_CZK, 2)} Kč/km. Celkové náklady přidávají opotřebení, pneumatiky a servis – pro
+                  srovnání: stát v roce 2026 proplácí za služební cestu autem 5,90 Kč/km za opotřebení a k tomu palivo.
+                </p>
+              </div>
+
+              <div className="mt-6 border-t border-line pt-5">
+                <label htmlFor="cas" className="flex min-h-11 cursor-pointer items-start gap-3">
+                  <input
+                    id="cas"
+                    type="checkbox"
+                    checked={timeEnabled}
+                    onChange={(event) => setTimeEnabled(event.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+                  />
+                  <span>
+                    <span className="block text-sm font-bold">Započítat i hodnotu mého času</span>
+                    <span className="mt-1 block text-xs leading-5 text-body">
+                      Čas za volantem také něco stojí. Doba jízdy se počítá průměrnou rychlostí {AVG_SPEED_KMH} km/h.
+                    </span>
+                  </span>
+                </label>
+                {timeEnabled && (
+                  <div className="mt-4 rounded-2xl bg-surface p-4">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <label htmlFor="hodnota-casu" className="text-sm font-bold">
+                        Moje hodina času má hodnotu
+                      </label>
+                      <span className="shrink-0 rounded-full bg-ink px-3 py-1 text-sm font-extrabold text-white tabular">
+                        {formatCzk(timeValue)}/h
+                      </span>
+                    </div>
+                    <input
+                      id="hodnota-casu"
+                      type="range"
+                      min={TIME_VALUE_RANGE.min}
+                      max={TIME_VALUE_RANGE.max}
+                      step={TIME_VALUE_RANGE.step}
+                      value={timeValue}
+                      aria-valuetext={`${formatCzk(timeValue)} za hodinu`}
+                      onChange={(event) => setTimeValue(Number(event.target.value))}
+                      className="mt-3 h-11 w-full"
+                    />
+                    <div className="flex justify-between text-xs font-semibold text-muted tabular" aria-hidden="true">
+                      <span>{formatCzk(TIME_VALUE_RANGE.min)}/h</span>
+                      <span>{formatCzk(TIME_VALUE_RANGE.max)}/h</span>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -364,6 +484,18 @@ export default function Calculator() {
                 <p className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.02em] sm:text-[1.7rem]">{verdict}</p>
                 {breakdown && <p className="mt-3 text-sm leading-6 text-on-dark">{breakdown}</p>}
               </div>
+              {result.winner !== "empty" && (
+                <p className="mt-4 flex items-start gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-semibold leading-5">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-coral" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  <span>
+                    {timeText(result)}
+                    {!timeEnabled && <span className="font-normal text-on-dark"> Chcete čas započítat do ceny? Zaškrtněte to u typu cesty.</span>}
+                  </span>
+                </p>
+              )}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -395,6 +527,19 @@ export default function Calculator() {
                       </dt>
                       <dd className="whitespace-nowrap text-right font-semibold">{formatMoney(column.transport, currency)}</dd>
                     </div>
+                    {timeEnabled && (
+                      <div className="flex justify-between gap-3">
+                        <dt className="flex items-center gap-2 text-body">
+                          <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-brand-100 ring-1 ring-inset ring-coral" />
+                          Hodnota času
+                        </dt>
+                        <dd className="whitespace-nowrap text-right font-semibold">{formatMoney(column.timeCost, currency)}</dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-body">Čas na cestě</dt>
+                      <dd className="whitespace-nowrap text-right font-semibold">≈ {formatDuration(column.minutes)}</dd>
+                    </div>
                     <div className="flex justify-between gap-3">
                       <dt className="text-body">Datum ověření cen</dt>
                       <dd className="whitespace-nowrap text-right font-semibold">{column.verifiedAt}</dd>
@@ -408,6 +553,7 @@ export default function Calculator() {
                   <div aria-hidden="true" className="mt-4 flex h-2 overflow-hidden rounded-full bg-surface">
                     <div className="h-full bg-ink transition-[width] duration-300 ease-out" style={{ width: `${(column.basket / maxTotal) * 100}%` }} />
                     <div className="h-full bg-coral transition-[width] duration-300 ease-out" style={{ width: `${(column.transport / maxTotal) * 100}%` }} />
+                    <div className="h-full bg-brand-100 transition-[width] duration-300 ease-out" style={{ width: `${(column.timeCost / maxTotal) * 100}%` }} />
                   </div>
                   {column.key === "DE" && missingData.length > 0 && (
                     <p className="mt-3 text-xs font-semibold text-warn-text">Pozor: u {missingData.length === 1 ? "1 položky" : `${missingData.length} položek`} chybí datum ověření.</p>
@@ -417,9 +563,11 @@ export default function Calculator() {
             </div>
 
             <p className="text-xs leading-5 text-muted">
-              Modelové předpoklady: kurz 1 € = {EUR_TO_CZK} Kč, doprava {COST_PER_KM_CZK} Kč za km, česká prodejna{" "}
-              {formatKm(CZ_STORE_ONE_WAY_KM)} jedním směrem, zajížďka k české prodejně {formatKm(CZ_DETOUR_KM)}. Podmínky slev: káva a pleny v Bavorsku
-              s věrnostní kartou obchodu, pleny v Česku akční cena bez karty. Ceny jsou ilustrativní. Nejde o garanci úspory.
+              Modelové předpoklady: kurz 1 € = {EUR_TO_CZK} Kč, doprava {rateText} ({costMode === "full" ? "palivo + opotřebení auta" : "jen palivo"}), česká prodejna{" "}
+              {formatKm(CZ_STORE_ONE_WAY_KM)} jedním směrem, zajížďka k české prodejně {formatKm(CZ_DETOUR_KM)}, průměrná rychlost{" "}
+              {AVG_SPEED_KMH} km/h{timeEnabled ? `, hodnota času ${formatCzk(timeValue)}/h` : ""}.{" "}
+              {discountNotes.length > 0 && <>Podmínky slev v košíku: {discountNotes.join("; ")}. </>}
+              Ceny jsou ilustrativní. Nejde o garanci úspory.
             </p>
           </div>
         </div>

@@ -6,7 +6,7 @@ const QUESTIONS = [
   {
     question: "Jak Kupando počítá náklady na cestu?",
     answer:
-      "Záleží na typu cesty. Když jedete jen nakoupit, počítá se cesta tam i zpět. Když už cestu kolem máte naplánovanou (třeba z práce nebo na výlet), počítají se jen kilometry navíc za zajížďku. Ukázka na této stránce používá modelovou sazbu 6 Kč za km.",
+      "Záleží na typu cesty. Když jedete jen nakoupit, počítá se cesta tam i zpět. Když už cestu kolem máte naplánovanou (třeba z práce nebo na výlet), počítají se jen kilometry navíc za zajížďku. Ukázka na této stránce počítá modelově 6 Kč za km – palivo (nafta ≈ 42 Kč/l při spotřebě 6 l/100 km, tedy asi 2,50 Kč/km) plus opotřebení auta. V kalkulačce si můžete přepnout i výpočet jen za palivo.",
   },
   {
     question: "Odkud berete ceny a jak poznám, že jsou aktuální?",
