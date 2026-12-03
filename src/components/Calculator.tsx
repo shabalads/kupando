@@ -79,7 +79,6 @@ export default function Calculator() {
                       </div>
                     </div>
                     <div className="mt-3 flex justify-between rounded-xl bg-[#F7F8FA] px-3 py-2 text-sm sm:hidden"><span className="font-bold">CZ {czDisplay}</span><span className="text-[#5B6572]">DE {deDisplay}</span></div>
-                    {qty>0 && index===2 && <div className="mt-3 rounded-xl border border-[#E6B800] bg-[#FFF8D6] px-3 py-2 text-sm font-bold text-[#6B5800]">{language === "CZ" ? "Upozornění na chybějící data" : "Warnung: Daten fehlen"}</div>}
                   </div>
                 );
               })}
@@ -160,7 +159,7 @@ export default function Calculator() {
         <div className="sticky top-[72px] z-10 mt-4 grid gap-2 rounded-2xl border border-[#E6E9EE] bg-white p-2 shadow-[0_8px_24px_rgba(20,26,33,.06)] sm:grid-cols-[1fr_180px]">
           <div className="relative">
             <label className="sr-only" htmlFor="product-search">{language === "CZ" ? "Vyhledat položku" : "Produkt suchen"}</label>
-            <input id="product-search" value={search} onChange={(e)=>setSearch(e.target.value)} placeholder={language === "CZ" ? "Hledat položku, např. mléko…" : "Produkt suchen, z. B. Milch…"} className="h-12 w-full rounded-xl border border-[#E6E9EE] bg-[#F7F8FA] px-4 pr-11 text-sm font-semibold placeholder:text-[#5B6572]" />
+            <input id="product-search" value={search} onChange={(e)=>setSearch(e.target.value)} placeholder={language === "CZ" ? "Hledat položku, např. mléko…" : "Produkt suchen, z. B. Milch…"} className="h-12 w-full rounded-xl border border-[#E6E9EE] bg-[#F7F8FA] px-4 text-sm font-semibold placeholder:text-[#5B6572]" />
             {search && <button type="button" aria-label={language === "CZ" ? "Vymazat hledání" : "Suche löschen"} onClick={()=>setSearch("")} className="absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full text-[#5B6572] hover:bg-white">×</button>}
           </div>
           <label className="sr-only" htmlFor="product-category">Kategorie</label>
@@ -168,7 +167,7 @@ export default function Calculator() {
             {["Vše","Potraviny","Pečivo","Ovoce a zelenina","Nápoje","Snídaně","Sladkosti","Hygiena","Domácnost","Děti","Domácí mazlíci"].map((item)=><option key={item}>{item}</option>)}
           </select>
         </div>
-        <div className="mt-2 flex items-center justify-between px-1 text-xs text-[#5B6572]"><span>{language === "CZ" ? `${visibleIndexes.length} položek` : `${visibleIndexes.length} Artikel`}</span>{category!=="Vše"&&<button type="button" onClick={()=>setCategory("Vše")} className="min-h-11 px-2 font-bold text-[#B3123A]">{language === "CZ" ? "Zrušit filtr" : "Filter löschen"}</button>}</div>
+        <div className="mt-2 text-xs text-[#5B6572]">{language === "CZ" ? `${visibleIndexes.length} položek` : `${visibleIndexes.length} Artikel`}</div>
         <div className="mt-1 divide-y divide-[#E6E9EE]">
           {visibleIndexes.map((index)=>{
             const product=PRODUCTS[index];
@@ -191,7 +190,6 @@ export default function Calculator() {
                   </div>
                 </div>
                 <div className="mt-3 flex justify-between rounded-xl bg-[#F7F8FA] px-3 py-2 text-sm sm:hidden"><span className="font-bold">CZ {czDisplay}</span><span className="text-[#5B6572]">DE {deDisplay}</span></div>
-                {qty>0 && index===2 && <div className="mt-3 rounded-xl border border-[#E6B800] bg-[#FFF8D6] px-3 py-2 text-sm font-bold text-[#6B5800]">{language === "CZ" ? "Upozornění na chybějící data" : "Warnung: Daten fehlen"}</div>}
               </div>
             );
           })}
@@ -203,9 +201,19 @@ export default function Calculator() {
         </div>
 
         <div className="mt-5 grid gap-4 md:grid-cols-2">
-          {[{title:language==="CZ"?"Nákup v Česku (CZ)":"Einkauf in Tschechien (CZ)",better:czBetter,distance:"10 km jedním směrem",basket:result.czBasket,transport:result.czTransport,total:result.czTotal,date:"24. 11. 2026"},{title:language==="CZ"?"Nákup v Bavorsku (DE)":"Einkauf in Bayern (DE)",better:deBetter,distance:`${distance} km jedním směrem`,basket:result.deBasket,transport:result.deTransport,total:result.deTotal,date:"25. 11. 2026"}].map((card)=>{
-            const route = tripType==="detour" ? (language==="CZ" ? (card.title.includes("Česku") ? "Zajížďka 4 km celkem" : `Zajížďka ${distance} km celkem navíc`) : (card.title.includes("Tschechien") ? "Umweg 4 km insgesamt" : `Zusätzlicher Umweg ${distance} km`)) : (language==="CZ" ? (card.title.includes("Česku") ? "Samostatná cesta: 10 km tam i zpět" : `Samostatná cesta: ${distance} km tam i zpět`) : (card.title.includes("Tschechien") ? "Hin- und Rückfahrt: 10 km" : `Hin- und Rückfahrt: ${distance} km`));
-            return <article key={card.title} className={`rounded-[24px] border-2 bg-white p-5 sm:p-6 ${card.better?"border-[#F42C52]":"border-[#E6E9EE]"}`}><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-extrabold">{card.title}</h3>{card.better&&<span className="rounded-full bg-[#FFF1F3] px-3 py-1 text-xs font-bold text-[#9E0F31]">{language==="CZ"?"Výhodnější":"Günstiger"}</span>}</div><p className="mt-4 text-sm text-[#5B6572]">{language==="CZ"?"Trasa: ":"Route: "}{route}</p><dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-[#5B6572]">{language==="CZ"?"Cena košíku":"Warenkorb"}</dt><dd className="mt-1 font-extrabold">{formatAmount(card.basket,currency)}</dd></div><div><dt className="text-[#5B6572]">{language==="CZ"?"Odhad dopravy":"Fahrkosten"}</dt><dd className="mt-1 font-extrabold">{formatAmount(card.transport,currency)}</dd></div></dl><p className="mt-4 text-xs text-[#5B6572]">{language==="CZ"?"Datum ověření cen: ":"Preisstand: "}{card.date}</p><p className="mt-5 border-t border-[#E6E9EE] pt-4 text-sm font-medium text-[#4A5563]">{language==="CZ"?"Zajížďka se vyplatí při nákupu nad 200 €":"Umweg lohnt sich bei einem Einkauf über 200 €"}.</p></article>;
+          {[{title:language=== "CZ"?"Nákup v Česku (CZ)":"Einkauf in Tschechien (CZ)",better:czBetter,basket:result.czBasket,transport:result.czTransport,total:result.czTotal,date:"24. 11. 2026"},{title:language=== "CZ"?"Nákup v Bavorsku (DE)":"Einkauf in Bayern (DE)",better:deBetter,basket:result.deBasket,transport:result.deTransport,total:result.deTotal,date:"25. 11. 2026"}].map((card)=>{
+            const isCz = card.title.includes("Česku") || card.title.includes("Tschechien");
+            const route = tripType === "detour"
+              ? (isCz
+                  ? (language === "CZ" ? "Zajížďka: 4 km celkem" : "Umweg: insgesamt 4 km")
+                  : (language === "CZ" ? `Zajížďka: ${distance} km celkem navíc` : `Umweg: zusätzlich ${distance} km`))
+              : (isCz
+                  ? (language === "CZ" ? "Cesta samostatně: 10 km tam i zpět" : "Separate Fahrt: 10 km hin und zurück")
+                  : (language === "CZ" ? `Cesta samostatně: ${distance} km tam i zpět` : `Separate Fahrt: ${distance} km hin und zurück`));
+            const travelNote = tripType === "detour"
+              ? (language === "CZ" ? "Počítá se pouze délka zajížďky." : "Es werden nur die tatsächlichen Umwegkosten berechnet.")
+              : (language === "CZ" ? "Počítá se cesta tam i zpět." : "Hin- und Rückfahrt werden berechnet.");
+            return <article key={card.title} className={`rounded-[24px] border-2 bg-white p-5 sm:p-6 ${card.better?"border-[#F42C52]":"border-[#E6E9EE]"}`}><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-extrabold">{card.title}</h3>{card.better&&<span className="rounded-full bg-[#FFF1F3] px-3 py-1 text-xs font-bold text-[#9E0F31]">{language=== "CZ"?"Výhodnější":"Günstiger"}</span>}</div><p className="mt-4 text-sm text-[#5B6572]">{language=== "CZ"?"Trasa: ":"Route: "}{route}</p><dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-[#5B6572]">{language=== "CZ"?"Cena košíku":"Warenkorb"}</dt><dd className="mt-1 font-extrabold">{formatAmount(card.basket,currency)}</dd></div><div><dt className="text-[#5B6572]">{language=== "CZ"?"Odhad dopravy":"Fahrkosten"}</dt><dd className="mt-1 font-extrabold">{formatAmount(card.transport,currency)}</dd></div></dl><p className="mt-4 text-xs text-[#5B6572]">{language=== "CZ"?"Datum ověření cen: ":"Preisstand: "}{card.date}</p><p className="mt-3 border-t border-[#E6E9EE] pt-3 text-sm text-[#4A5563]">{travelNote}</p></article>;
           })}
         </div>
 
