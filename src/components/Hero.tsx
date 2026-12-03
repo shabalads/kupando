@@ -1,86 +1,111 @@
 import Badge from "./Badge";
-import I18nText from "./I18nText";
+import { calculate, formatCzk, formatKm, SCENARIOS } from "@/lib/calculator";
+
+// Ukázka v hero se počítá stejnou funkcí jako kalkulačka, aby čísla nikdy nerozjela.
+const { quantities, tripType, distanceKm } = SCENARIOS.default;
+const demo = calculate(quantities, tripType, distanceKm);
+
+const variants = [
+  { country: "CZ", title: "Nákup v Česku", basket: demo.czBasket, transport: demo.czTransport, total: demo.czTotal, better: demo.winner === "CZ" },
+  { country: "DE", title: "Nákup v Bavorsku", basket: demo.deBasket, transport: demo.deTransport, total: demo.deTotal, better: demo.winner === "DE" },
+];
 
 export default function Hero() {
   return (
-    <section className="overflow-hidden border-b border-[#E6E9EE] bg-white">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.08fr_.92fr] lg:px-8 lg:py-24">
+    <section className="relative overflow-hidden border-b border-line bg-white">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-brand-100/70 blur-3xl"
+      />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-14 lg:grid-cols-[1.05fr_.95fr] lg:gap-16 lg:px-8 lg:py-24">
         <div>
-          <span className="inline-flex rounded-full bg-[#FFF1F3] px-3 py-2 text-xs font-bold text-[#9E0F31]">
-            <I18nText cz="Připravovaná služba • Česko-bavorské příhraničí" de="In Vorbereitung • Tschechisch-bayerisches Grenzgebiet" />
-          </span>
-          <h1 className="mt-6 max-w-3xl text-[clamp(2.25rem,6vw,4.75rem)] font-extrabold leading-[0.98] tracking-[-0.045em] text-[#141A21]">
-            <I18nText cz="Vyplatí se nákup doma, nebo za hranicemi? Spočítejte si celý košík i s cestou." de="Lohnt sich Einkaufen daheim oder im Ausland? Berechnen Sie den gesamten Warenkorb inklusive Fahrt." />
+          <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-800 ring-1 ring-inset ring-brand-100">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-coral opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-coral" />
+            </span>
+            Připravovaná služba • Česko-bavorské příhraničí
+          </p>
+          <h1 className="mt-6 text-[clamp(2.1rem,6.2vw,4.1rem)] leading-[1.04] tracking-[-0.04em]">
+            Vyplatí se nákup doma, nebo za hranicemi?{" "}
+            <span className="text-brand">Spočítejte si celý košík i&nbsp;s&nbsp;cestou.</span>
           </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-[#4A5563]">
-            <I18nText cz="Kupando porovná váš nákupní seznam v českých a bavorských prodejnách, převede měny a připočítá náklady na dopravu. Zjistěte dřív, než nastartujete." de="Kupando vergleicht Ihre Einkaufsliste in tschechischen und bayerischen Geschäften, rechnet Währungen um und addiert Fahrtkosten. Finden Sie es heraus, bevor Sie losfahren." />
+          <p className="mt-6 max-w-xl text-lg leading-8 text-body">
+            Kupando porovná váš nákupní seznam v českých a bavorských prodejnách, převede měny a připočítá náklady na
+            dopravu. Zjistěte dřív, než nastartujete.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a
               href="#priklad"
-              className="flex min-h-12 items-center justify-center rounded-full bg-[#E0204A] px-6 text-sm font-bold text-white hover:bg-[#C2153B]"
+              className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-6 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(224,32,74,.7)] transition hover:bg-brand-hover"
             >
-              <I18nText cz="Vyzkoušet modelový výpočet" de="Modellberechnung ausprobieren" />
+              Vyzkoušet modelový výpočet
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-y-0.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 5v14m-6-6 6 6 6-6" />
+              </svg>
             </a>
             <a
               href="#zapojit"
-              className="flex min-h-12 items-center justify-center rounded-full border border-[#E6E9EE] bg-white px-6 text-sm font-bold text-[#141A21] hover:border-[#F42C52]"
+              className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 text-sm font-bold text-ink ring-1 ring-inset ring-line transition hover:ring-coral"
             >
-              <I18nText cz="Sledovat spuštění pilotu" de="Pilotstart verfolgen" />
+              Sledovat spuštění pilotu
             </a>
           </div>
-          <p className="mt-4 text-xs text-[#5B6572]">
-            <I18nText cz="Služba je ve fázi návrhu a přípravy pilotu. Ceny a výpočty jsou ilustrativní." de="Der Dienst befindet sich in der Entwurfs- und Pilotvorbereitungsphase. Preise und Berechnungen sind illustrative Beispiele." />
+          <p className="mt-5 max-w-lg text-sm leading-6 text-muted">
+            Kupando je zatím ve fázi návrhu a přípravy pilotu. Všechny ceny a výpočty na této stránce jsou ilustrativní.
           </p>
         </div>
-        <div className="relative">
-          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#FFE3E9] blur-3xl" />
-          <div className="relative rounded-[28px] border border-[#E6E9EE] bg-[#F7F8FA] p-3 shadow-[0_20px_60px_rgba(20,26,33,.08)] sm:p-5">
-            <div className="flex flex-wrap gap-2">
+
+        <figure className="relative mx-auto w-full max-w-md lg:max-w-none">
+          <div className="rounded-[28px] bg-surface p-3 ring-1 ring-inset ring-line shadow-[0_30px_80px_-30px_rgba(20,26,33,.25)] sm:p-4">
+            <div className="flex flex-wrap gap-2 px-1 pb-3 pt-1">
               <Badge type="preview" />
               <Badge type="model" />
             </div>
-            <div className="mt-4 rounded-[22px] border border-[#E6E9EE] bg-white p-4 sm:p-6">
-              <p className="text-sm font-bold text-[#4A5563]">
-                <I18nText cz="Srovnání celkové ceny" de="Vergleich des Gesamtpreises" />
-              </p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border border-[#E6E9EE] p-4">
-                  <p className="text-sm font-bold">
-                    <I18nText cz="Nákup v Česku" de="Einkauf in Tschechien" />
-                  </p>
-                  <p className="mt-3 text-sm text-[#5B6572]">
-                    <I18nText cz="Košík 1 342 Kč" de="Warenkorb 1 342 Kč" />
-                  </p>
-                  <p className="text-sm text-[#5B6572]">
-                    <I18nText cz="+ doprava 44 Kč" de="+ Fahrt 44 Kč" />
-                  </p>
-                  <p className="mt-4 text-2xl font-extrabold">1 386 Kč</p>
-                </div>
-                <div className="rounded-2xl border-2 border-[#F42C52] p-4">
-                  <div className="flex justify-between gap-2">
-                    <p className="text-sm font-bold">
-                      <I18nText cz="Nákup v Bavorsku" de="Einkauf in Bayern" />
-                    </p>
-                    <span className="rounded-full bg-[#FFF1F3] px-2 py-1 text-xs font-bold text-[#9E0F31]">
-                      <I18nText cz="Výhodnější" de="Günstiger" />
-                    </span>
-                  </div>
-                  <p className="mt-3 text-sm text-[#5B6572]">
-                    <I18nText cz="Košík 1 042 Kč" de="Warenkorb 1 042 Kč" />
-                  </p>
-                  <p className="text-sm text-[#5B6572]">
-                    <I18nText cz="+ doprava 111 Kč" de="+ Fahrt 111 Kč" />
-                  </p>
-                  <p className="mt-4 text-2xl font-extrabold">1 153 Kč</p>
-                </div>
+            <div className="rounded-[22px] bg-white p-4 ring-1 ring-inset ring-line sm:p-5">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-sm font-bold text-ink">Srovnání celkové ceny</p>
+                <p className="text-xs text-muted">{demo.itemCount} položek • {formatKm(distanceKm)} k prodejně v DE</p>
               </div>
-              <p className="mt-4 rounded-xl bg-[#FFF1F3] px-4 py-3 text-sm font-bold text-[#9E0F31]">
-                <I18nText cz="Modelový rozdíl po započtení cesty: 233 Kč" de="Modellunterschied nach Berücksichtigung der Fahrt: 233 Kč" />
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {variants.map((variant) => (
+                  <div
+                    key={variant.country}
+                    className={`rounded-2xl p-4 ${variant.better ? "bg-brand-50/50 ring-2 ring-inset ring-coral" : "ring-1 ring-inset ring-line"}`}
+                  >
+                    <div className="flex min-h-7 items-center justify-between gap-2">
+                      <p className="text-sm font-bold">{variant.title}</p>
+                      {variant.better && (
+                        <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">Výhodnější</span>
+                      )}
+                    </div>
+                    <dl className="mt-3 space-y-1 text-sm text-body tabular">
+                      <div className="flex justify-between gap-2">
+                        <dt>Košík</dt>
+                        <dd>{formatCzk(variant.basket)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt>+ doprava</dt>
+                        <dd>{formatCzk(variant.transport)}</dd>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 border-t border-line pt-2">
+                        <dt className="font-semibold text-ink">Celkem</dt>
+                        <dd className="text-2xl font-extrabold tracking-tight text-ink">{formatCzk(variant.total)}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm font-bold text-brand-800">
+                Modelový rozdíl po započtení cesty: {formatCzk(Math.abs(demo.difference))}
               </p>
             </div>
           </div>
-        </div>
+          <figcaption className="sr-only">
+            Náhled aplikace s modelovým příkladem: nákup v Česku vychází na {formatCzk(demo.czTotal)}, v Bavorsku na{" "}
+            {formatCzk(demo.deTotal)}.
+          </figcaption>
+        </figure>
       </div>
     </section>
   );

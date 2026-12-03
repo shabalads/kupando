@@ -11,8 +11,14 @@ import Footer from "@/components/Footer";
 export default function Home() {
   return (
     <>
+      <a
+        href="#obsah"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-white"
+      >
+        Přeskočit na obsah
+      </a>
       <Header />
-      <main>
+      <main id="obsah">
         <Hero />
         <ProblemSolution />
         <HowItWorks />

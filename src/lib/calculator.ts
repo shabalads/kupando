@@ -1,51 +1,195 @@
-import { PRODUCTS as CATALOG } from "./products";
+// Čistá logika modelového výpočtu Kupando – bez UI, aby šla snadno testovat.
+// Všechny konstanty jsou modelové a UI je musí vždy uvádět.
 
-export type QuantityMap = number[];
 export type TripType = "separate" | "detour";
 export type Currency = "CZK" | "EUR";
 
-export const EXCHANGE_RATE = 25;
-export const DIESEL_PRICE_PER_LITER = 37;
-export const DIESEL_CONSUMPTION_PER_100_KM = 6;
-export const COST_PER_KM = DIESEL_PRICE_PER_LITER * DIESEL_CONSUMPTION_PER_100_KM / 100;
-export const CZ_SEPARATE_ONE_WAY_KM = 10;
+export const EUR_TO_CZK = 25;
+export const COST_PER_KM_CZK = 6;
+export const CZ_STORE_ONE_WAY_KM = 10;
 export const CZ_DETOUR_KM = 4;
+/** Rozdíl menší než tato částka považujeme za „prakticky stejně“. */
+export const TIE_THRESHOLD_CZK = 10;
 
-export const PRODUCTS = CATALOG;
+export const CZ_VERIFIED_AT = "24. 11. 2026";
+export const DE_VERIFIED_AT = "25. 11. 2026";
 
-export const DEFAULT_QUANTITIES = [1, 4, 1, 1, 1, ...Array(45).fill(0)];
-export const SMALL_QUANTITIES = [0, 2, 1, 1, 0, ...Array(45).fill(0)];
+export const DISTANCE_RANGE: Record<TripType, { min: number; max: number; default: number }> = {
+  separate: { min: 5, max: 80, default: 25 },
+  detour: { min: 2, max: 60, default: 12 },
+};
 
-export function formatAmount(amount: number, currency: Currency) {
-  if (currency === "EUR") {
-    const euros = amount / EXCHANGE_RATE;
-    return `${euros.toLocaleString("cs-CZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(".", ",")}\u00a0€`;
-  }
-  return `${Math.round(amount).toLocaleString("cs-CZ").replace(/\s/g, "\u00a0")}\u00a0Kč`;
+export const MIN_QUANTITY = 0;
+export const MAX_QUANTITY = 9;
+
+export type Product = {
+  id: string;
+  name: string;
+  size: string;
+  priceCzk: number;
+  priceEur: number;
+  czCondition: string;
+  deCondition: string;
+  /** U bavorské ceny chybí datum ověření – UI musí zobrazit upozornění. */
+  deMissingVerification?: boolean;
+};
+
+export const PRODUCTS: readonly Product[] = [
+  { id: "kava", name: "Káva zrnková", size: "1 kg", priceCzk: 389, priceEur: 12.99, czCondition: "běžná cena", deCondition: "s věrnostní kartou obchodu" },
+  { id: "maslo", name: "Máslo", size: "250 g", priceCzk: 64, priceEur: 1.85, czCondition: "běžná cena", deCondition: "běžná cena" },
+  { id: "praci-gel", name: "Prací gel", size: "40 dávek", priceCzk: 189, priceEur: 4.99, czCondition: "běžná cena", deCondition: "cena orientační, chybí datum ověření", deMissingVerification: true },
+  { id: "olej", name: "Olivový olej", size: "500 ml", priceCzk: 179, priceEur: 5.45, czCondition: "běžná cena", deCondition: "běžná cena" },
+  { id: "pleny", name: "Dětské pleny", size: "balení 40 ks", priceCzk: 329, priceEur: 10.85, czCondition: "akční cena, bez karty", deCondition: "s věrnostní kartou obchodu" },
+];
+
+/** Množství ve stejném pořadí jako PRODUCTS. */
+export type Quantities = readonly number[];
+
+export type ScenarioId = "default" | "long" | "small";
+
+export const SCENARIOS: Record<ScenarioId, { label: string; quantities: Quantities; tripType: TripType; distanceKm: number }> = {
+  default: { label: "Výchozí scénář", quantities: [1, 4, 1, 1, 1], tripType: "separate", distanceKm: 25 },
+  long: { label: "Delší cesta (60\u00a0km)", quantities: [1, 4, 1, 1, 1], tripType: "separate", distanceKm: 60 },
+  small: { label: "Menší nákup", quantities: [0, 2, 1, 1, 0], tripType: "separate", distanceKm: 25 },
+};
+
+export function clampQuantity(value: number) {
+  return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.round(value)));
 }
 
-export function formatNoCurrency(amount: number, currency: Currency) {
-  if (currency === "EUR") {
-    return amount
-      .toLocaleString("cs-CZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      .replace(/\s/g, "\u00a0");
-  }
-  return Math.round(amount).toLocaleString("cs-CZ").replace(/\s/g, "\u00a0");
+export function eurToCzk(eur: number) {
+  return eur * EUR_TO_CZK;
 }
 
-export function formatForeignProductPrice(productEur: number, currency: Currency) {
-  return currency === "EUR"
-    ? `${formatNoCurrency(productEur, "EUR")}\u00a0€`
-    : formatAmount(productEur * EXCHANGE_RATE, "CZK");
+export function transportCostCzk(tripType: TripType, deDistanceKm: number) {
+  const czKm = tripType === "separate" ? CZ_STORE_ONE_WAY_KM * 2 : CZ_DETOUR_KM;
+  const deKm = tripType === "separate" ? deDistanceKm * 2 : deDistanceKm;
+  return { czKm, deKm, cz: czKm * COST_PER_KM_CZK, de: deKm * COST_PER_KM_CZK };
 }
 
-export function calculate(quantities: QuantityMap, tripType: TripType, distance: number) {
-  const czBasket = quantities.reduce((sum, qty, index) => sum + qty * PRODUCTS[index].cz, 0);
-  const deBasket = quantities.reduce((sum, qty, index) => sum + qty * PRODUCTS[index].de * EXCHANGE_RATE, 0);
-  const czTransport = tripType === "separate" ? CZ_SEPARATE_ONE_WAY_KM * 2 * COST_PER_KM : CZ_DETOUR_KM * COST_PER_KM;
-  const deTransport = tripType === "separate" ? distance * 2 * COST_PER_KM : distance * COST_PER_KM;
-  const czTotal = czBasket + czTransport;
-  const deTotal = deBasket + deTransport;
+export type Winner = "CZ" | "DE" | "tie" | "empty";
+
+export type CalculationResult = {
+  czBasket: number;
+  deBasket: number;
+  czTransport: number;
+  deTransport: number;
+  czKm: number;
+  deKm: number;
+  czTotal: number;
+  deTotal: number;
+  /** Celkem CZ − celkem DE (kladné = výhodnější Bavorsko). */
+  difference: number;
+  itemCount: number;
+  winner: Winner;
+};
+
+/** Všechny částky v Kč. */
+export function calculate(quantities: Quantities, tripType: TripType, deDistanceKm: number): CalculationResult {
+  let czBasket = 0;
+  let deBasket = 0;
+  let itemCount = 0;
+  PRODUCTS.forEach((product, index) => {
+    const qty = quantities[index] ?? 0;
+    czBasket += qty * product.priceCzk;
+    deBasket += qty * eurToCzk(product.priceEur);
+    itemCount += qty;
+  });
+
+  const transport = transportCostCzk(tripType, deDistanceKm);
+  const czTotal = czBasket + transport.cz;
+  const deTotal = deBasket + transport.de;
   const difference = czTotal - deTotal;
-  return { czBasket, deBasket, czTransport, deTransport, czTotal, deTotal, difference };
+
+  let winner: Winner;
+  if (itemCount === 0) winner = "empty";
+  else if (Math.abs(difference) < TIE_THRESHOLD_CZK) winner = "tie";
+  else winner = difference > 0 ? "DE" : "CZ";
+
+  return {
+    czBasket,
+    deBasket,
+    czTransport: transport.cz,
+    deTransport: transport.de,
+    czKm: transport.czKm,
+    deKm: transport.deKm,
+    czTotal,
+    deTotal,
+    difference,
+    itemCount,
+    winner,
+  };
+}
+
+const NBSP = "\u00a0";
+
+function groupThousands(integerPart: string) {
+  return integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+}
+
+/** Číslo v české typografii: nedělitelná mezera mezi tisíci, desetinná čárka. */
+export function formatNumber(value: number, decimals: number) {
+  const fixed = Math.abs(value).toFixed(decimals);
+  const [integerPart, fraction] = fixed.split(".");
+  const sign = value < 0 && Number(fixed) !== 0 ? "−" : "";
+  return sign + groupThousands(integerPart) + (fraction ? `,${fraction}` : "");
+}
+
+export function formatCzk(czk: number) {
+  return `${formatNumber(czk, 0)}${NBSP}Kč`;
+}
+
+export function formatEur(eur: number) {
+  return `${formatNumber(eur, 2)}${NBSP}€`;
+}
+
+/** Částku vedenou v Kč zobrazí ve zvolené měně. */
+export function formatMoney(czk: number, currency: Currency) {
+  return currency === "EUR" ? formatEur(czk / EUR_TO_CZK) : formatCzk(czk);
+}
+
+export function formatKm(km: number) {
+  return `${formatNumber(km, 0)}${NBSP}km`;
+}
+
+/** Zaokrouhlí částku v Kč tak, jak se zobrazí (Kč na celé, EUR na centy) – rozdíly pak sedí s tím, co uživatel vidí. */
+function roundForDisplay(czk: number, currency: Currency) {
+  return currency === "EUR" ? (Math.round((czk / EUR_TO_CZK) * 100) / 100) * EUR_TO_CZK : Math.round(czk);
+}
+
+function displayedDifference(a: number, b: number, currency: Currency) {
+  return roundForDisplay(a, currency) - roundForDisplay(b, currency);
+}
+
+export function verdictText(result: CalculationResult, currency: Currency) {
+  const diff = formatMoney(Math.abs(displayedDifference(result.czTotal, result.deTotal, currency)), currency);
+  switch (result.winner) {
+    case "empty":
+      return "Přidejte do košíku alespoň jednu položku";
+    case "tie":
+      return "Nákup vychází prakticky stejně";
+    case "DE":
+      return `Výhodnější je nákup v Bavorsku o ${diff}`;
+    case "CZ":
+      return `Výhodnější je nákup v Česku o ${diff}`;
+  }
+}
+
+/** Rozpis: „Zahraniční košík je o X levnější, doprava vychází o Y víc, výsledný rozdíl Z.“ */
+export function breakdownText(result: CalculationResult, currency: Currency) {
+  if (result.winner === "empty") return "";
+  const basketDiff = displayedDifference(result.czBasket, result.deBasket, currency);
+  const transportDiff = displayedDifference(result.deTransport, result.czTransport, currency);
+
+  const basketPart =
+    Math.abs(basketDiff) < 0.5
+      ? "Zahraniční košík stojí stejně jako český"
+      : `Zahraniční košík je o ${formatMoney(Math.abs(basketDiff), currency)} ${basketDiff > 0 ? "levnější" : "dražší"}`;
+  const transportPart =
+    Math.abs(transportDiff) < 0.5
+      ? "doprava vychází stejně"
+      : `doprava vychází o ${formatMoney(Math.abs(transportDiff), currency)} ${transportDiff > 0 ? "víc" : "méně"}`;
+  const totalPart = `výsledný rozdíl ${formatMoney(Math.abs(displayedDifference(result.czTotal, result.deTotal, currency)), currency)}`;
+
+  return `${basketPart}, ${transportPart}, ${totalPart}.`;
 }

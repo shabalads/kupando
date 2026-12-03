@@ -1,53 +1,37 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import type { Viewport } from "next";
-import { LanguageProvider } from "@/components/LanguageProvider";
-import PwaRegister from "@/components/PwaRegister";
-import MobileAppBar from "@/components/MobileAppBar";
 import "./globals.css";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
   variable: "--font-inter",
-  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
 });
 
+const title = "Kupando – nákupy bez hranic";
+const description =
+  "Připravovaná služba pro česko-bavorské příhraničí: porovná celý nákupní seznam v českých a bavorských prodejnách, převede měny a připočítá náklady na cestu.";
+
 export const metadata: Metadata = {
-  title: "Kupando – nákupy bez hranic",
-  description:
-    "Připravovaná služba pro porovnání celého nákupního košíku v Česku a Bavorsku včetně nákladů na cestu.",
+  title,
+  description,
   openGraph: {
-    title: "Kupando – nákupy bez hranic",
-    description:
-      "Porovnejte konkrétní nákupní seznamy v Česku i Bavorsku, včetně reálných nákladů na cestu.",
+    title,
+    description,
+    siteName: "Kupando",
     locale: "cs_CZ",
     type: "website",
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "Kupando",
   },
 };
 
 export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 5,
-  themeColor: "#E0204A",
-  viewportFit: "cover",
+  themeColor: "#FFFFFF",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="cs" className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full pb-[58px] sm:pb-0">
-        <LanguageProvider>
-          {children}
-          <PwaRegister />
-          <MobileAppBar />
-        </LanguageProvider>
-      </body>
+    <html lang="cs" className={inter.variable}>
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,16 +1,19 @@
 import Image from "next/image";
+import logo from "../../public/logo.png";
 
-export default function Logo({ footer = false }: { footer?: boolean }) {
-  return (
-    <span className={`inline-flex shrink-0 items-center ${footer ? "rounded-xl bg-white p-2" : ""}`}>
-      <Image
-        src="/logo.png"
-        alt="Kupando"
-        width={2000}
-        height={2000}
-        priority={!footer}
-        className="h-20 w-20 object-contain sm:h-24 sm:w-24 lg:h-28 lg:w-28"
-      />
-    </span>
+type LogoProps = {
+  /** Patička je tmavá – logo dáme na bílou plochu se zaoblenými rohy. */
+  onDark?: boolean;
+  className?: string;
+  priority?: boolean;
+};
+
+export default function Logo({ onDark = false, className = "h-12 w-auto sm:h-14", priority = false }: LogoProps) {
+  const image = (
+    <Image src={logo} alt="Kupando – nákupy bez hranic" priority={priority} sizes="160px" className={className} />
   );
+
+  if (!onDark) return image;
+
+  return <span className="inline-flex rounded-2xl bg-white p-3">{image}</span>;
 }

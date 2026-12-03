@@ -1,49 +1,103 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #141a21;
+@theme {
+  /* Korálová z loga: #E0204A pro tlačítka a text (kontrast s bílou ≥ 4,5:1),
+     #F42C52 jen pro dekorace, ikony a ohraničení. */
+  --color-brand: #e0204a;
+  --color-brand-hover: #c2153b;
+  --color-coral: #f42c52;
+  --color-brand-50: #fff1f3;
+  --color-brand-100: #ffe3e9;
+  --color-brand-700: #b3123a;
+  --color-brand-800: #9e0f31;
+
+  --color-ink: #141a21;
+  --color-body: #4a5563;
+  --color-muted: #5b6572;
+  --color-surface: #f7f8fa;
+  --color-line: #e6e9ee;
+  --color-on-dark: #e7eaf0;
+
+  --color-warn-bg: #fff8e1;
+  --color-warn-line: #f2cf66;
+  --color-warn-text: #6b4600;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-brand: #e0204a;
-  --color-brand-hover: #c2153b;
-  --color-brand-light: #fff1f3;
-  --color-brand-soft: #ffe3e9;
-  --color-brand-icon: #f42c52;
-  --color-brand-dark: #9e0f31;
-  --color-brand-red: #b3123a;
-  --color-ink: #141a21;
-  --color-secondary: #4a5563;
-  --color-muted: #5b6572;
-  --color-section: #f7f8fa;
-  --color-border: #e6e9ee;
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-inter), Arial, sans-serif;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Kotvy nesmí zajet pod sticky hlavičku. */
+    scroll-padding-top: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-extrabold text-ink;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  [role="button"],
+  a,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: #ffffff;
+  }
+
+  ::selection {
+    background: var(--color-brand-100);
+    color: var(--color-brand-800);
+  }
+
+  input[type="range"] {
+    accent-color: var(--color-brand);
+  }
 }
-button, a, input, select { -webkit-tap-highlight-color: transparent; }
-button, a { transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease; }
-button:not(:disabled), a { cursor: pointer; }
-button:active:not(:disabled), a:active { transform: translateY(1px); }
-button:disabled { cursor: not-allowed; opacity: .45; }
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
-
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: #f7f8fa; }
-::-webkit-scrollbar-thumb { background: #d6dae1; border-radius: 999px; border: 3px solid #f7f8fa; }
-
-::selection { background: #ffe3e9; color: #9e0f31; }
