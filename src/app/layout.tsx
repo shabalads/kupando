@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import type { Viewport } from "next";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import PwaRegister from "@/components/PwaRegister";
+import MobileAppBar from "@/components/MobileAppBar";
 import "./globals.css";
 
 const inter = Inter({
@@ -22,6 +23,11 @@ export const metadata: Metadata = {
     locale: "cs_CZ",
     type: "website",
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Kupando",
+  },
 };
 
 export const viewport: Viewport = {
@@ -29,15 +35,17 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   themeColor: "#E0204A",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="cs" className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full">
+      <body className="min-h-full pb-[58px] sm:pb-0">
         <LanguageProvider>
           {children}
           <PwaRegister />
+          <MobileAppBar />
         </LanguageProvider>
       </body>
     </html>

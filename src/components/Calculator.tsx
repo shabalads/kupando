@@ -3,13 +3,15 @@
 import { useMemo, useState } from "react";
 import Badge from "./Badge";
 import { useLanguage } from "./LanguageProvider";
-import { calculate, Currency, DEFAULT_QUANTITIES, formatAmount, formatNoCurrency, PRODUCTS, SMALL_QUANTITIES, TripType } from "@/lib/calculator";
+import { calculate, Currency, DEFAULT_QUANTITIES, formatAmount, formatForeignProductPrice, PRODUCTS, SMALL_QUANTITIES, TripType } from "@/lib/calculator";
 
 export default function Calculator() {
   const [quantities, setQuantities] = useState([...DEFAULT_QUANTITIES]);
   const [tripType, setTripType] = useState<TripType>("separate");
   const [distance, setDistance] = useState(25);
   const [currency, setCurrency] = useState<Currency>("CZK");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("Vše");
   const { language } = useLanguage();
 
   const result = useMemo(() => calculate(quantities, tripType, distance), [quantities, tripType, distance]);
@@ -35,6 +37,11 @@ export default function Calculator() {
   const basketDifference = Math.abs(result.czBasket - result.deBasket);
   const transportDifference = Math.abs(result.czTransport - result.deTransport);
 
+  const visibleIndexes = PRODUCTS.map((product, index) => ({ product, index })).filter(({ product }) =>
+    (category === "Vše" || product.category === category) &&
+    product.name.toLocaleLowerCase().includes(search.toLocaleLowerCase())
+  ).map(({ index }) => index);
+
   return (
     <section id="priklad" className="bg-[#F7F8FA] px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
       <div className="mx-auto max-w-7xl">
@@ -51,36 +58,124 @@ export default function Calculator() {
               </div>
             </div>
             <div className="mt-4 divide-y divide-[#E6E9EE]">
-              {PRODUCTS.map((product,index)=>{
+              {visibleIndexes.map((index)=>{
+                const product=PRODUCTS[index];
                 const qty=quantities[index];
-                const dePrice=currency==="CZK"?product.de*25:product.de;
-                const czPrice=currency==="CZK"?product.cz:product.cz/25;
-                return <div key={product.name} className="py-4"><div className="grid grid-cols-[1fr_auto] gap-3 sm:grid-cols-[1fr_180px_120px]"><div><p className="font-extrabold">{product.name} <span className="font-medium text-[#5B6572]">• {product.size}</span></p><p className="mt-1 text-xs leading-5 text-[#5B6572]">CZ: {product.czCondition}</p><p className="text-xs leading-5 text-[#5B6572]">DE: {product.deCondition}</p></div><div className="hidden text-right sm:block"><p className="text-sm font-bold">CZ {formatNoCurrency(czPrice*25,currency)} {currency}</p><p className="text-sm text-[#5B6572]">DE {formatNoCurrency(dePrice,currency)} {currency}</p></div><div className="flex items-center justify-end gap-1"><button type="button" aria-label={`Snížit množství: ${product.name}`} onClick={()=>setQuantities(v=>v.map((n,i)=>i===index?Math.max(0,n-1):n))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold">−</button><output className="w-8 text-center font-extrabold" aria-live="polite">{qty}</output><button type="button" aria-label={`Zvýšit množství: ${product.name}`} onClick={()=>setQuantities(v=>v.map((n,i)=>i===index?Math.min(9,n+1):n))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold">+</button></div></div>{qty>0 && index===2 && <div className="mt-3 rounded-xl border border-[#E6B800] bg-[#FFF8D6] px-3 py-2 text-sm font-bold text-[#6B5800]">Upozornění na chybějící data</div>}</div>;
+                const czDisplay=formatAmount(product.cz,currency);
+                const deDisplay=formatForeignProductPrice(product.de,currency);
+                return (
+                  <div key={product.name} className="py-4">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_180px_120px]">
+                      <div className="min-w-0">
+                        <p className="font-extrabold">{product.name} <span className="font-medium text-[#5B6572]">• {product.size}</span></p>
+                        <p className="mt-1 text-xs leading-5 text-[#5B6572]">CZ: {product.czCondition}</p>
+                        <p className="text-xs leading-5 text-[#5B6572]">DE: {product.deCondition}</p>
+                      </div>
+                      <div className="hidden text-right sm:block"><p className="text-sm font-bold">CZ {czDisplay}</p><p className="mt-1 text-sm text-[#5B6572]">DE {deDisplay}</p></div>
+                      <div className="flex items-center justify-end gap-1">
+                        <button type="button" aria-label={`${language === "CZ" ? "Snížit množství" : "Menge reduzieren"}: ${product.name}`} onClick={()=>setQuantities(v=>v.map((n,i)=>i===index?Math.max(0,n-1):n))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold hover:border-[#F42C52]">−</button>
+                        <output className="w-8 text-center font-extrabold" aria-live="polite">{qty}</output>
+                        <button type="button" aria-label={`${language === "CZ" ? "Zvýšit množství" : "Menge erhöhen"}: ${product.name}`} onClick={()=>setQuantities(v=>v.map((n,i)=>i===index?Math.min(9,n+1):n))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold hover:border-[#F42C52]">+</button>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex justify-between rounded-xl bg-[#F7F8FA] px-3 py-2 text-sm sm:hidden"><span className="font-bold">CZ {czDisplay}</span><span className="text-[#5B6572]">DE {deDisplay}</span></div>
+                    {qty>0 && index===2 && <div className="mt-3 rounded-xl border border-[#E6B800] bg-[#FFF8D6] px-3 py-2 text-sm font-bold text-[#6B5800]">{language === "CZ" ? "Upozornění na chybějící data" : "Warnung: Daten fehlen"}</div>}
+                  </div>
+                );
               })}
             </div>
-          </div>
-
-          <aside className="rounded-[24px] border border-[#E6E9EE] bg-white p-4 sm:p-6">
-            <h3 className="text-lg font-extrabold">{language === "CZ" ? "Výchozí cesta a rychlé scénáře" : "Standardroute und schnelle Szenarien"}</h3>
-            <div className="mt-4 grid grid-cols-1 gap-2">
-              <button type="button" aria-pressed={tripType==="separate"} onClick={()=>changeTrip("separate")} className={`min-h-12 rounded-xl border px-4 text-left text-sm font-bold ${tripType==="separate"?"border-[#F42C52] bg-[#FFF1F3] text-[#9E0F31]":"border-[#E6E9EE]"}`}>{language === "CZ" ? "Samostatný nákup (tam i zpět)" : "Separate Fahrt (hin und zurück)"}</button>
-              <button type="button" aria-pressed={tripType==="detour"} onClick={()=>changeTrip("detour")} className={`min-h-12 rounded-xl border px-4 text-left text-sm font-bold ${tripType==="detour"?"border-[#F42C52] bg-[#FFF1F3] text-[#9E0F31]":"border-[#E6E9EE]"}`}>{language === "CZ" ? "Už mám cestu kolem (pouze zajížďka)" : "Ich bin bereits unterwegs (nur Umweg)"}</button>
+            <div className="mt-4 flex justify-between rounded-xl bg-[#F7F8FA] p-4 text-sm sm:hidden">
+              <div className="flex flex-col gap-1">
+                <span className="font-bold">{language === "CZ" ? "Celkem v ČR" : "In Tschechien insgesamt"}</span>
+                <span className="text-xs leading-5 text-[#5B6572]">{language === "CZ" ? "včetně DPH a poplatků" : "inkl. MwSt. a poplatků"}</span>
+              </div>
+              <p className="text-3xl font-extrabold tracking-[-0.03em]">{formatAmount(result.czTotal,currency)}</p>
             </div>
-            <label className="mt-5 block text-sm font-bold" htmlFor="distance">{language === "CZ" ? (tripType==="separate"?"Vzdálenost k německé prodejně (jedním směrem)":"Délka zajížďky k německé prodejně (celkem navíc)") : (tripType==="separate"?"Entfernung zum deutschen Geschäft (einfach)":"Zusätzliche Umwegstrecke zum deutschen Geschäft")}</label>
-            <input id="distance" type="range" min={tripType==="separate"?5:2} max={tripType==="separate"?80:60} value={distance} onChange={(e)=>setDistance(Number(e.target.value))} className="mt-3 h-11 w-full accent-[#E0204A]" />
-            <div className="flex justify-between text-sm font-bold"><span>{tripType==="separate"?5:2} km</span><span>{distance} km</span><span>{tripType==="separate"?80:60} km</span></div>
-            <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-              <button type="button" onClick={()=>setScenario("default")} className="min-h-11 rounded-full border border-[#E6E9EE] px-3 text-xs font-bold hover:border-[#F42C52]">{language === "CZ" ? "Výchozí scénář" : "Standard-Szenario"}</button>
-              <button type="button" onClick={()=>setScenario("long")} className="min-h-11 rounded-full border border-[#E6E9EE] px-3 text-xs font-bold hover:border-[#F42C52]">{language === "CZ" ? "Delší cesta (60 km)" : "Längere Fahrt (60 km)"}</button>
-              <button type="button" onClick={()=>setScenario("small")} className="min-h-11 rounded-full border border-[#E6E9EE] px-3 text-xs font-bold hover:border-[#F42C52]">{language === "CZ" ? "Menší nákup" : "Kleinerer Einkauf"}</button>
+            <div className="mt-4 hidden rounded-xl border border-[#E6E9EE] bg-[#F7F8FA] p-4 text-sm sm:block">
+              <div className="flex justify-between gap-2">
+                <div className="flex-1">
+                  <p className="text-xs font-bold text-[#5B6572]">{language === "CZ" ? "Košík v ČR" : "Warenkorb in Tschechien"}</p>
+                  <p className="mt-1 text-sm font-extrabold">{formatAmount(result.czBasket,currency)}</p>
+                </div>
+                <div className="hidden flex-1 sm:block">
+                  <p className="text-xs font-bold text-[#5B6572]">{language === "CZ" ? "Doprava v ČR" : "Transport in Tschechien"}</p>
+                  <p className="mt-1 text-sm font-extrabold">{formatAmount(result.czTransport,currency)}</p>
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs font-bold text-[#5B6572]">{language === "CZ" ? "Celkem v ČR" : "In Tschechien insgesamt"}</p>
+                  <p className="mt-1 text-sm font-extrabold">{formatAmount(result.czTotal,currency)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <aside className="rounded-[24px] border border-[#E6E9EE] bg-white p-4 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <h3 className="text-lg font-extrabold">{language === "CZ" ? "Nastavení cesty" : "Reiseeinstellungen"}</h3>
+              <div className="flex rounded-full border border-[#E6E9EE] p-1" aria-label="Zobrazený typ cesty">
+                {(["separate","detour"] as const).map((item)=><button key={item} type="button" aria-pressed={tripType===item} onClick={()=>changeTrip(item)} className={`min-h-11 min-w-16 rounded-full px-4 text-sm font-bold ${tripType===item?"bg-[#141A21] text-white":"text-[#4A5563]"}`}>{item==="separate"?"Samostatně":"Zajížďka"}</button>)}
+              </div>
+            </div>
+            <div className="mt-4 divide-y divide-[#E6E9EE]">
+              <div className="py-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_180px_120px]">
+                  <div className="min-w-0">
+                    <p className="font-extrabold">{language === "CZ" ? "Vzdálenost k německé prodejně" : "Entfernung zum deutschen Geschäft"}</p>
+                    <p className="mt-1 text-xs leading-5 text-[#5B6572]">{language === "CZ" ? "jedním směrem" : "einfach"}</p>
+                  </div>
+                  <div className="flex items-center justify-end gap-1">
+                    <button type="button" aria-label={language === "CZ" ? "Snížit vzdálenost" : "Entfernung reduzieren"} onClick={()=>setDistance(v=>Math.max(tripType==="separate"?5:2,v-1))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold hover:border-[#F42C52]">−</button>
+                    <output className="w-8 text-center font-extrabold" aria-live="polite">{distance}</output>
+                    <button type="button" aria-label={language === "CZ" ? "Zvýšit vzdálenost" : "Entfernung erhöhen"} onClick={()=>setDistance(v=>Math.min(tripType==="separate"?80:60,v+1))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold hover:border-[#F42C52]">+</button>
+                  </div>
+                </div>
+                <div className="mt-3 flex justify-between rounded-xl bg-[#F7F8FA] px-3 py-2 text-sm sm:hidden">
+                  <span className="font-bold">{tripType==="separate"?5:2} km</span>
+                  <span className="text-[#5B6572]">{distance} km</span>
+                  <span className="font-bold">{tripType==="separate"?80:60} km</span>
+                </div>
+              </div>
+              <div className="py-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_180px_120px]">
+                  <div className="min-w-0">
+                    <p className="font-extrabold">{language === "CZ" ? "Typ cesty" : "Reiseart"}</p>
+                    <p className="mt-1 text-xs leading-5 text-[#5B6572]">{language === "CZ" ? "jednoduchá nebo tam a zpět" : "einfach oder hin und zurück"}</p>
+                  </div>
+                  <div className="flex items-center justify-end gap-1">
+                    <button type="button" aria-label={language === "CZ" ? "Změnit typ cesty na tam a zpět" : "Reiseart auf Hin- und Rückfahrt ändern"} onClick={()=>setTripType("separate")} className={`flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold ${tripType==="separate"?"bg-[#F42C52] text-white":"hover:border-[#F42C52]"}`}>{tripType==="separate"?"✓":"↔"}</button>
+                    <button type="button" aria-label={language === "CZ" ? "Změnit typ cesty na zajížďku" : "Reiseart auf Umweg ändern"} onClick={()=>setTripType("detour")} className={`flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold ${tripType==="detour"?"bg-[#F42C52] text-white":"hover:border-[#F42C52]"}`}>{tripType==="detour"?"✓":"➔"}</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </aside>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-2xl border border-[#E6E9EE] bg-white p-4"><p className="text-xs font-bold text-[#5B6572]">{language === "CZ" ? "Vybrané kusy" : "Ausgewählte Stücke"}</p><p className="mt-1 text-2xl font-extrabold">{quantities.reduce((sum, qty) => sum + qty, 0)}</p></div>
+          <div className="rounded-2xl border border-[#E6E9EE] bg-white p-4"><p className="text-xs font-bold text-[#5B6572]">CZ košík</p><p className="mt-1 text-lg font-extrabold sm:text-2xl">{formatAmount(result.czBasket,currency)}</p></div>
+          <div className="rounded-2xl border border-[#E6E9EE] bg-white p-4"><p className="text-xs font-bold text-[#5B6572]">DE košík</p><p className="mt-1 text-lg font-extrabold sm:text-2xl">{formatAmount(result.deBasket,currency)}</p></div>
+          <div className="col-span-2 rounded-2xl bg-[#141A21] p-4 text-white lg:col-span-1"><p className="text-xs font-bold text-[#E7EAF0]">{language === "CZ" ? "Aktuální rozdíl" : "Aktueller Unterschied"}</p><p className="mt-1 text-lg font-extrabold sm:text-2xl">{practicalTie ? (language === "CZ" ? "Vyrovnané" : "Gleich") : formatAmount(Math.abs(result.difference),currency)}</p></div>
+        </div>
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_180px]">
+          <label className="sr-only" htmlFor="product-search">Vyhledat položku</label>
+          <input id="product-search" value={search} onChange={(e)=>setSearch(e.target.value)} placeholder={language === "CZ" ? "Hledat položku…" : "Produkt suchen…"} className="h-12 rounded-xl border border-[#E6E9EE] bg-white px-4 text-sm font-semibold" />
+          <label className="sr-only" htmlFor="product-category">Kategorie</label>
+          <select id="product-category" value={category} onChange={(e)=>setCategory(e.target.value)} className="h-12 rounded-xl border border-[#E6E9EE] bg-white px-3 text-sm font-semibold">
+            {["Vše","Potraviny","Pečivo","Ovoce a zelenina","Nápoje","Snídaně","Sladkosti","Hygiena","Domácnost","Děti","Domácí mazlíci"].map((item)=><option key={item}>{item}</option>)}
+          </select>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <button type="button" onClick={()=>setScenario("default")} className="min-h-11 rounded-full border border-[#E6E9EE] bg-white px-4 text-sm font-bold hover:border-[#F42C52]">{language === "CZ" ? "Výchozí scénář" : "Standard-Szenario"}</button>
+          <button type="button" onClick={()=>setScenario("long")} className="min-h-11 rounded-full border border-[#E6E9EE] bg-white px-4 text-sm font-bold hover:border-[#F42C52]">{language === "CZ" ? "Delší cesta (60 km)" : "Längere Fahrt (60 km)"}</button>
+          <button type="button" onClick={()=>setScenario("small")} className="min-h-11 rounded-full border border-[#E6E9EE] bg-white px-4 text-sm font-bold hover:border-[#F42C52]">{language === "CZ" ? "Menší nákup" : "Kleinerer Einkauf"}</button>
         </div>
 
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {[{title:language==="CZ"?"Nákup v Česku (CZ)":"Einkauf in Tschechien (CZ)",better:czBetter,distance:"10 km jedním směrem",basket:result.czBasket,transport:result.czTransport,total:result.czTotal,date:"24. 11. 2026"},{title:language==="CZ"?"Nákup v Bavorsku (DE)":"Einkauf in Bayern (DE)",better:deBetter,distance:`${distance} km jedním směrem`,basket:result.deBasket,transport:result.deTransport,total:result.deTotal,date:"25. 11. 2026"}].map((card)=>{
             const route = tripType==="detour" ? (language==="CZ" ? (card.title.includes("Česku") ? "Zajížďka 4 km celkem" : `Zajížďka ${distance} km celkem navíc`) : (card.title.includes("Tschechien") ? "Umweg 4 km insgesamt" : `Zusätzlicher Umweg ${distance} km`)) : (language==="CZ" ? (card.title.includes("Česku") ? "Samostatná cesta: 10 km tam i zpět" : `Samostatná cesta: ${distance} km tam i zpět`) : (card.title.includes("Tschechien") ? "Hin- und Rückfahrt: 10 km" : `Hin- und Rückfahrt: ${distance} km`));
-            return <article key={card.title} className={`rounded-[24px] border-2 bg-white p-5 sm:p-6 ${card.better?"border-[#F42C52]":"border-[#E6E9EE]"}`}><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-extrabold">{card.title}</h3>{card.better&&<span className="rounded-full bg-[#FFF1F3] px-3 py-1 text-xs font-bold text-[#9E0F31]">{language==="CZ"?"Výhodnější":"Günstiger"}</span>}</div><p className="mt-4 text-sm text-[#5B6572]">{language==="CZ"?"Trasa: ":"Route: "}{route}</p><dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-[#5B6572]">{language==="CZ"?"Cena košíku":"Warenkorb"}</dt><dd className="mt-1 font-extrabold">{formatAmount(card.basket,currency)}</dd></div><div><dt className="text-[#5B6572]">{language==="CZ"?"Odhad dopravy":"Fahrkosten"}</dt><dd className="mt-1 font-extrabold">{formatAmount(card.transport,currency)}</dd></div></dl><p className="mt-4 text-xs text-[#5B6572]">{language==="CZ"?"Datum ověření cen: ":"Preisstand: "}{card.date}</p><p className="mt-5 border-t border-[#E6E9EE] pt-4 text-sm font-bold">{language==="CZ"?"Celkem":"Gesamt"}</p><p className="mt-1 text-3xl font-extrabold tracking-[-0.03em]">{formatAmount(card.total,currency)}</p></article>;
+            return <article key={card.title} className={`rounded-[24px] border-2 bg-white p-5 sm:p-6 ${card.better?"border-[#F42C52]":"border-[#E6E9EE]"}`}><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-extrabold">{card.title}</h3>{card.better&&<span className="rounded-full bg-[#FFF1F3] px-3 py-1 text-xs font-bold text-[#9E0F31]">{language==="CZ"?"Výhodnější":"Günstiger"}</span>}</div><p className="mt-4 text-sm text-[#5B6572]">{language==="CZ"?"Trasa: ":"Route: "}{route}</p><dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-[#5B6572]">{language==="CZ"?"Cena košíku":"Warenkorb"}</dt><dd className="mt-1 font-extrabold">{formatAmount(card.basket,currency)}</dd></div><div><dt className="text-[#5B6572]">{language==="CZ"?"Odhad dopravy":"Fahrkosten"}</dt><dd className="mt-1 font-extrabold">{formatAmount(card.transport,currency)}</dd></div></dl><p className="mt-4 text-xs text-[#5B6572]">{language==="CZ"?"Datum ověření cen: ":"Preisstand: "}{card.date}</p><p className="mt-5 border-t border-[#E6E9EE] pt-4 text-sm font-medium text-[#4A5563]">{language==="CZ"?"Zajížďka se vyplatí při nákupu nad 200 €":"Umweg lohnt sich bei einem Einkauf über 200 €"}.</p></article>;
           })}
         </div>
 
