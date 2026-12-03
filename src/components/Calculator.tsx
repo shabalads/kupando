@@ -157,15 +157,45 @@ export default function Calculator() {
           <div className="col-span-2 rounded-2xl bg-[#141A21] p-4 text-white lg:col-span-1"><p className="text-xs font-bold text-[#E7EAF0]">{language === "CZ" ? "Aktuální rozdíl" : "Aktueller Unterschied"}</p><p className="mt-1 text-lg font-extrabold sm:text-2xl">{practicalTie ? (language === "CZ" ? "Vyrovnané" : "Gleich") : formatAmount(Math.abs(result.difference),currency)}</p></div>
         </div>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_180px]">
-          <label className="sr-only" htmlFor="product-search">Vyhledat položku</label>
-          <input id="product-search" value={search} onChange={(e)=>setSearch(e.target.value)} placeholder={language === "CZ" ? "Hledat položku…" : "Produkt suchen…"} className="h-12 rounded-xl border border-[#E6E9EE] bg-white px-4 text-sm font-semibold" />
+        <div className="sticky top-[72px] z-10 mt-4 grid gap-2 rounded-2xl border border-[#E6E9EE] bg-white p-2 shadow-[0_8px_24px_rgba(20,26,33,.06)] sm:grid-cols-[1fr_180px]">
+          <div className="relative">
+            <label className="sr-only" htmlFor="product-search">{language === "CZ" ? "Vyhledat položku" : "Produkt suchen"}</label>
+            <input id="product-search" value={search} onChange={(e)=>setSearch(e.target.value)} placeholder={language === "CZ" ? "Hledat položku, např. mléko…" : "Produkt suchen, z. B. Milch…"} className="h-12 w-full rounded-xl border border-[#E6E9EE] bg-[#F7F8FA] px-4 pr-11 text-sm font-semibold placeholder:text-[#5B6572]" />
+            {search && <button type="button" aria-label={language === "CZ" ? "Vymazat hledání" : "Suche löschen"} onClick={()=>setSearch("")} className="absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full text-[#5B6572] hover:bg-white">×</button>}
+          </div>
           <label className="sr-only" htmlFor="product-category">Kategorie</label>
           <select id="product-category" value={category} onChange={(e)=>setCategory(e.target.value)} className="h-12 rounded-xl border border-[#E6E9EE] bg-white px-3 text-sm font-semibold">
             {["Vše","Potraviny","Pečivo","Ovoce a zelenina","Nápoje","Snídaně","Sladkosti","Hygiena","Domácnost","Děti","Domácí mazlíci"].map((item)=><option key={item}>{item}</option>)}
           </select>
         </div>
-
+        <div className="mt-2 flex items-center justify-between px-1 text-xs text-[#5B6572]"><span>{language === "CZ" ? `${visibleIndexes.length} položek` : `${visibleIndexes.length} Artikel`}</span>{category!=="Vše"&&<button type="button" onClick={()=>setCategory("Vše")} className="min-h-11 px-2 font-bold text-[#B3123A]">{language === "CZ" ? "Zrušit filtr" : "Filter löschen"}</button>}</div>
+        <div className="mt-1 divide-y divide-[#E6E9EE]">
+          {visibleIndexes.map((index)=>{
+            const product=PRODUCTS[index];
+            const qty=quantities[index];
+            const czDisplay=formatAmount(product.cz,currency);
+            const deDisplay=formatForeignProductPrice(product.de,currency);
+            return (
+              <div key={product.name} className="py-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_180px_120px]">
+                  <div className="min-w-0">
+                    <p className="font-extrabold">{product.name} <span className="font-medium text-[#5B6572]">• {product.size}</span></p>
+                    <p className="mt-1 text-xs leading-5 text-[#5B6572]">CZ: {product.czCondition}</p>
+                    <p className="text-xs leading-5 text-[#5B6572]">DE: {product.deCondition}</p>
+                  </div>
+                  <div className="hidden text-right sm:block"><p className="text-sm font-bold">CZ {czDisplay}</p><p className="mt-1 text-sm text-[#5B6572]">DE {deDisplay}</p></div>
+                  <div className="flex items-center justify-end gap-1">
+                    <button type="button" aria-label={`${language === "CZ" ? "Snížit množství" : "Menge reduzieren"}: ${product.name}`} onClick={()=>setQuantities(v=>v.map((n,i)=>i===index?Math.max(0,n-1):n))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold hover:border-[#F42C52]">−</button>
+                    <output className="w-8 text-center font-extrabold" aria-live="polite">{qty}</output>
+                    <button type="button" aria-label={`${language === "CZ" ? "Zvýšit množství" : "Menge erhöhen"}: ${product.name}`} onClick={()=>setQuantities(v=>v.map((n,i)=>i===index?Math.min(9,n+1):n))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold hover:border-[#F42C52]">+</button>
+                  </div>
+                </div>
+                <div className="mt-3 flex justify-between rounded-xl bg-[#F7F8FA] px-3 py-2 text-sm sm:hidden"><span className="font-bold">CZ {czDisplay}</span><span className="text-[#5B6572]">DE {deDisplay}</span></div>
+                {qty>0 && index===2 && <div className="mt-3 rounded-xl border border-[#E6B800] bg-[#FFF8D6] px-3 py-2 text-sm font-bold text-[#6B5800]">{language === "CZ" ? "Upozornění na chybějící data" : "Warnung: Daten fehlen"}</div>}
+              </div>
+            );
+          })}
+        </div>
         <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <button type="button" onClick={()=>setScenario("default")} className="min-h-11 rounded-full border border-[#E6E9EE] bg-white px-4 text-sm font-bold hover:border-[#F42C52]">{language === "CZ" ? "Výchozí scénář" : "Standard-Szenario"}</button>
           <button type="button" onClick={()=>setScenario("long")} className="min-h-11 rounded-full border border-[#E6E9EE] bg-white px-4 text-sm font-bold hover:border-[#F42C52]">{language === "CZ" ? "Delší cesta (60 km)" : "Längere Fahrt (60 km)"}</button>
@@ -180,7 +210,7 @@ export default function Calculator() {
         </div>
 
         <div aria-live="polite" className="mt-5 rounded-[24px] border border-[#E6E9EE] bg-white p-5 sm:p-6"><p className="text-xl font-extrabold">{verdict}</p>{!empty&&!practicalTie&&<p className="mt-3 text-[#4A5563]">{language==="CZ"?`zahraniční košík je o ${formatAmount(basketDifference,currency)} levnější, doprava vychází o ${formatAmount(transportDifference,currency)} víc, výsledný rozdíl ${formatAmount(Math.abs(result.difference),currency)}`:`Der Warenkorb im Ausland ist um ${formatAmount(basketDifference,currency)} günstiger, die Fahrkosten sind um ${formatAmount(transportDifference,currency)} höher, der Gesamtunterschied beträgt ${formatAmount(Math.abs(result.difference),currency)}`}</p>}</div>
-        <p className="mt-4 text-xs leading-5 text-[#5B6572]">{language==="CZ"?"Modelové předpoklady: kurz 1 € = 25 Kč, 6 Kč za km. Podmínky slev: věrnostní karta nebo akční cena se u položek uvádí zvlášť. Nejde o garanci úspory.":"Modellannahmen: Kurs 1 € = 25 Kč, 6 Kč pro km. Rabattbedingungen: Kundenkarte nebo Aktionspreis werden bei den Artikeln angegeben. Dies je keine Spargarantie."}</p>
+        <p className="mt-4 text-xs leading-5 text-[#5B6572]">{language=== "CZ"?"Modelové předpoklady: kurz 1 € = 25 Kč; nafta 37 Kč/l; spotřeba 6 l/100 km (2,22 Kč/km). Podmínky slev: věrnostní karta nebo akční cena se u položek uvádí zvlášť. Nejde o garanci úspory.":"Modellannahmen: Kurs 1 € = 25 Kč; Diesel 37 Kč/l; Verbrauch 6 l/100 km (2,22 Kč/km). Rabattbedingungen: Kundenkarte nebo Aktionspreis werden bei den Artikeln angegeben. Dies ist keine Spargarantie."}</p>
       </div>
     </section>
   );

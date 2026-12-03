@@ -5,7 +5,9 @@ export type TripType = "separate" | "detour";
 export type Currency = "CZK" | "EUR";
 
 export const EXCHANGE_RATE = 25;
-export const COST_PER_KM = 6;
+export const DIESEL_PRICE_PER_LITER = 37;
+export const DIESEL_CONSUMPTION_PER_100_KM = 6;
+export const COST_PER_KM = DIESEL_PRICE_PER_LITER * DIESEL_CONSUMPTION_PER_100_KM / 100;
 export const CZ_SEPARATE_ONE_WAY_KM = 10;
 export const CZ_DETOUR_KM = 4;
 

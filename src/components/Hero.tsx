@@ -53,9 +53,9 @@ export default function Hero() {
                     <I18nText cz="Košík 1 342 Kč" de="Warenkorb 1 342 Kč" />
                   </p>
                   <p className="text-sm text-[#5B6572]">
-                    <I18nText cz="+ doprava 120 Kč" de="+ Fahrt 120 Kč" />
+                    <I18nText cz="+ doprava 44 Kč" de="+ Fahrt 44 Kč" />
                   </p>
-                  <p className="mt-4 text-2xl font-extrabold">1 462 Kč</p>
+                  <p className="mt-4 text-2xl font-extrabold">1 386 Kč</p>
                 </div>
                 <div className="rounded-2xl border-2 border-[#F42C52] p-4">
                   <div className="flex justify-between gap-2">
@@ -70,13 +70,13 @@ export default function Hero() {
                     <I18nText cz="Košík 1 042 Kč" de="Warenkorb 1 042 Kč" />
                   </p>
                   <p className="text-sm text-[#5B6572]">
-                    <I18nText cz="+ doprava 300 Kč" de="+ Fahrt 300 Kč" />
+                    <I18nText cz="+ doprava 111 Kč" de="+ Fahrt 111 Kč" />
                   </p>
-                  <p className="mt-4 text-2xl font-extrabold">1 342 Kč</p>
+                  <p className="mt-4 text-2xl font-extrabold">1 153 Kč</p>
                 </div>
               </div>
               <p className="mt-4 rounded-xl bg-[#FFF1F3] px-4 py-3 text-sm font-bold text-[#9E0F31]">
-                <I18nText cz="Modelový rozdíl po započtení cesty: 120 Kč" de="Modellunterschied nach Berücksichtigung der Fahrt: 120 Kč" />
+                <I18nText cz="Modelový rozdíl po započtení cesty: 233 Kč" de="Modellunterschied nach Berücksichtigung der Fahrt: 233 Kč" />
               </p>
             </div>
           </div>
