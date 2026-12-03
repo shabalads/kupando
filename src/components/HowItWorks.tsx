@@ -4,8 +4,8 @@ export default function HowItWorks() {
   const steps = [
     ["Sestavíte nákupní seznam", "Sie erstellen Ihre Einkaufsliste", "Zvolíte položky a množství, která skutečně chcete koupit.", "Sie wählen Artikel und Mengen, die Sie tatsächlich kaufen möchten."],
     ["Zadáte výchozí bod a typ cesty", "Sie geben Startort und Fahrtart ein", "Rozlišíte samostatný nákup od zajížďky po cestě.", "Sie unterscheiden einen separaten Einkauf von einem Umweg."],
-    ["Porovnáme košík v CZ a DE obchodech", "Wir vergleichen den Warenkorb in CZ- und DE-Geschäften", "Převedeme EUR a CZK, zobrazíme datum ověření cen, podmínky slev i chybějící data.", "Wir rechnen EUR a CZK um a zobrazujeme datum ověření cen, podmínky slev a chybějící data."],
-    ["Vidíte celkovou částku", "Sie sehen den Gesamtbetrag", "Porovnáme cenu košíku i dopravy a ukážeme, která varianta je výhodnější.", "Wir vergleichen Warenkorb a dopravy a ukážeme, která varianta je výhodnější."],
+    ["Porovnáme košík v CZ a DE obchodech", "Wir vergleichen den Warenkorb in CZ- und DE-Geschäften", "Převedeme EUR a CZK, zobrazíme datum ověření cen, podmínky slev i chybějící data.", "Wir rechnen EUR und CZK um und zeigen Preisstand, Rabattbedingungen und fehlende Daten."],
+    ["Vidíte celkovou částku", "Sie sehen den Gesamtbetrag", "Porovnáme cenu košíku i dopravy a ukážeme, která varianta je výhodnější.", "Wir vergleichen Warenkorb und Fahrtkosten und zeigen, welche Variante günstiger ist."],
   ];
   return (
     <section id="jak" className="px-4 py-16 sm:px-6 sm:py-20 lg:px-8">

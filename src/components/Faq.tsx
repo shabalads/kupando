@@ -26,7 +26,7 @@ export default function Faq() {
         <p className="text-center text-sm font-extrabold uppercase tracking-[.12em] text-[#E0204A]">{language === "CZ" ? "Časté dotazy" : "Häufige Fragen"}</p>
         <h2 className="mt-3 text-center text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl">{language === "CZ" ? "Co potřebujete vědět" : "Was Sie wissen sollten"}</h2>
         <div className="mt-8 divide-y divide-[#E6E9EE] rounded-[24px] border border-[#E6E9EE] bg-white px-5 sm:px-6">
-          {translatedQuestions.map(([question,answer],index)=><div key={question}><button type="button" aria-expanded={open===index} onClick={()=>setOpen(open===index?null:index)} className="flex min-h-[72px] w-full items-center justify-between gap-4 text-left font-extrabold"><span>{question}</span><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFF1F3] text-xl text-[#E0204A]">{open===index?"−":"+"}</span></button>{open===index&&<p className="pb-5 pr-10 leading-7 text-[#4A5564]">{answer}</p>}</div>)}
+          {translatedQuestions.map(([question,answer],index)=><div key={question}><button type="button" aria-expanded={open===index} onClick={()=>setOpen(open===index?null:index)} className="flex min-h-[72px] w-full items-center justify-between gap-4 text-left font-extrabold"><span>{question}</span><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFF1F3] text-xl text-[#E0204A]">{open===index?"−":"+"}</span></button>{open===index&&<p className="pb-5 pr-10 leading-7 text-[#4A5563]">{answer}</p>}</div>)}
         </div>
       </div>
     </section>

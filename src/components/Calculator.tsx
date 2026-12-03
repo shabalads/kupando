@@ -33,7 +33,7 @@ export default function Calculator() {
 
   const verdict = language === "CZ"
     ? (empty ? "Přidejte do košíku alespoň jednu položku" : practicalTie ? "Výsledek je prakticky stejný" : czBetter ? `Výhodnější je nákup v Česku o ${formatAmount(Math.abs(result.difference), currency)}` : `Výhodnější je nákup v Bavorsku o ${formatAmount(Math.abs(result.difference), currency)}`)
-    : (empty ? "Fügen Sie mindestens einen Artikel in den Warenkorb" : practicalTie ? "Das Ergebnis je prakticky stejný" : czBetter ? `Günstiger je der Einkauf in Tschechien um ${formatAmount(Math.abs(result.difference), currency)}` : `Günstiger je der Einkauf in Bayern um ${formatAmount(Math.abs(result.difference), currency)}`);
+    : (empty ? "Fügen Sie mindestens einen Artikel in den Warenkorb" : practicalTie ? "Das Ergebnis je prakticky stejný" : czBetter ? `Günstiger ist der Einkauf in Tschechien um ${formatAmount(Math.abs(result.difference), currency)}` : `Günstiger ist der Einkauf in Bayern um ${formatAmount(Math.abs(result.difference), currency)}`);
 
   const basketDifference = Math.abs(result.czBasket - result.deBasket);
   const transportDifference = Math.abs(result.czTransport - result.deTransport);
@@ -68,14 +68,17 @@ export default function Calculator() {
             </div>
 
             <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_180px]">
-              <input id="product-search" value={search} onChange={(e)=>setSearch(e.target.value)} placeholder={language === "CZ" ? "Hledat položku, např. mléko…" : "Produkt suchen, z. B. Milch…"} className="h-12 w-full rounded-xl border border-[#E6E9EE] bg-[#F7F8FA] px-4 text-sm font-semibold placeholder:text-[#5B6572]" />
+              <div className="relative">
+                <input id="product-search" value={search} onChange={(e)=>setSearch(e.target.value)} placeholder={language === "CZ" ? "Hledat položku, např. mléko…" : "Produkt suchen, z. B. Milch…"} className="h-12 w-full rounded-xl border border-[#E6E9EE] bg-[#F7F8FA] px-4 pr-12 text-sm font-semibold placeholder:text-[#5B6572]" />
+                {search && <button type="button" aria-label={language === "CZ" ? "Vymazat hledání" : "Suche löschen"} onClick={()=>setSearch("")} className="absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full text-[#5B6572] hover:bg-white">×</button>}
+              </div>
               <select aria-label={language === "CZ" ? "Kategorie produktu" : "Produktkategorie"} value={category} onChange={(e)=>setCategory(e.target.value)} className="h-12 rounded-xl border border-[#E6E9EE] bg-white px-3 text-sm font-semibold">
                 {["Vše","Potraviny","Pečivo","Ovoce a zelenina","Nápoje","Snídaně","Sladkosti","Hygiena","Domácnost","Děti","Domácí mazlíci"].map((item)=><option key={item}>{item}</option>)}
               </select>
             </div>
 
-            <div className="mt-2 text-xs text-[#5B6572]">{language === "CZ" ? `${visibleIndexes.length} položek` : `${visibleIndexes.length} Artikel`}</div>
-            <div className="mt-1 divide-y divide-[#E6E9EE]">
+            <div className="mt-2 flex items-center justify-between text-xs text-[#5B6572]"><span>{language === "CZ" ? `${visibleIndexes.length} položek` : `${visibleIndexes.length} Artikel`}</span>{(search || category !== "Vše") && <button type="button" onClick={()=>{setSearch("");setCategory("Vše")}} className="min-h-11 px-2 font-bold text-[#B3123A]">{language === "CZ" ? "Vymazat filtr" : "Filter löschen"}</button>}</div>
+            <div className="mt-1 max-h-[560px] overflow-y-auto overscroll-contain rounded-2xl border border-[#E6E9EE] px-3 divide-y divide-[#E6E9EE] sm:px-4">
               {visibleIndexes.map((index)=>{
                 const product=PRODUCTS[index];
                 const qty=quantities[index] ?? 0;
@@ -91,9 +94,9 @@ export default function Calculator() {
                       </div>
                       <div className="hidden text-right sm:block"><p className="text-sm font-bold">CZ {czDisplay}</p><p className="mt-1 text-sm text-[#5B6572]">DE {deDisplay}</p></div>
                       <div className="flex items-center justify-end gap-1">
-                        <button type="button" aria-label={`${language === "CZ" ? "Snížit množství" : "Menge reduzieren"}: ${product.name}`} onClick={()=>setQuantities(v=>v.map((n,i)=>i===index?Math.max(0,n-1):n))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold">−</button>
+                        <button type="button" disabled={qty === 0} aria-label={`${language === "CZ" ? "Snížit množství" : "Menge reduzieren"}: ${product.name}`} onClick={()=>setQuantities(v=>v.map((n,i)=>i===index?Math.max(0,n-1):n))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold">−</button>
                         <output className="w-8 text-center font-extrabold" aria-live="polite">{qty}</output>
-                        <button type="button" aria-label={`${language === "CZ" ? "Zvýšit množství" : "Menge erhöhen"}: ${product.name}`} onClick={()=>setQuantities(v=>v.map((n,i)=>i===index?Math.min(9,n+1):n))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold">+</button>
+                        <button type="button" disabled={qty === 9} aria-label={`${language === "CZ" ? "Zvýšit množství" : "Menge erhöhen"}: ${product.name}`} onClick={()=>setQuantities(v=>v.map((n,i)=>i===index?Math.min(9,n+1):n))} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E9EE] text-xl font-bold">+</button>
                       </div>
                     </div>
                     <div className="mt-3 flex justify-between rounded-xl bg-[#F7F8FA] px-3 py-2 text-sm sm:hidden"><span className="font-bold">CZ {czDisplay}</span><span className="text-[#5B6572]">DE {deDisplay}</span></div>

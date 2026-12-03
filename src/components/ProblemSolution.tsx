@@ -8,8 +8,8 @@ function Icon({ type }: { type: "basket" | "route" | "money" }) {
 
 export default function ProblemSolution() {
   const pillars = [
-    ["basket", "Celý nákupní seznam, ne jen jednotlivé akce", "Gesamte Einkaufsliste, nicht nur einzelne Aktionen", "Porovnáváme množství i slevové podmínky položek, které jste si opravdu do košíku vložili.", "Wir vergleichen Mengen a Rabattbedingungen der Produkte, die tatsächlich gekauft werden."],
-    ["route", "Reálné náklady na cestu", "Reale Fahrtkosten", "Rozlišujeme samostatný nákup, který stojí cestu tam i zpět, od zajížďky po cestě.", "Wir unterscheiden einen separaten Einkauf mit Hin- a Rückfahrt von einem Umweg auf einer geplanten Route."],
+    ["basket", "Celý nákupní seznam, ne jen jednotlivé akce", "Gesamte Einkaufsliste, nicht nur einzelne Aktionen", "Porovnáváme množství i slevové podmínky položek, které jste si opravdu do košíku vložili.", "Wir vergleichen Mengen und Rabattbedingungen der Produkte, die tatsächlich gekauft werden."],
+    ["route", "Reálné náklady na cestu", "Reale Fahrtkosten", "Rozlišujeme samostatný nákup, který stojí cestu tam i zpět, od zajížďky po cestě.", "Wir unterscheiden einen separaten Einkauf mit Hin- und Rückfahrt von einem Umweg auf einer geplanten Route."],
     ["money", "Férové porovnání v jedné měně", "Fairer Vergleich in einer Währung", "Cena CZK i EUR se převede do výsledku CZK nebo EUR. Jeden košík, jednotný výsledek.", "CZK- und EUR-Preise werden in einer gemeinsamen Währung angezeigt. Ein Warenkorb, ein einheitliches Ergebnis."],
   ] as const;
   return (
