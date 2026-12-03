@@ -15,8 +15,8 @@ export default function Calculator() {
   const { language } = useLanguage();
 
   const result = useMemo(() => calculate(quantities, tripType, distance), [quantities, tripType, distance]);
-  const czBetter = result.difference > 2;
-  const deBetter = result.difference < -2;
+  const czBetter = result.difference < -2;
+  const deBetter = result.difference > 2;
   const practicalTie = Math.abs(result.difference) <= 2;
   const empty = result.czBasket === 0;
 
@@ -37,6 +37,14 @@ export default function Calculator() {
 
   const basketDifference = Math.abs(result.czBasket - result.deBasket);
   const transportDifference = Math.abs(result.czTransport - result.deTransport);
+  const basketIsCheaperInDe = result.deBasket < result.czBasket;
+  const transportIsCheaperInDe = result.deTransport < result.czTransport;
+
+  const comparisonText = practicalTie
+    ? (language === "CZ" ? "Cena košíku i dopravy je prakticky stejná." : "Der Warenkorb und die Fahrtkosten sind praktisch gleich.")
+    : (language === "CZ"
+      ? `${basketIsCheaperInDe ? "Bavorský" : "Český"} košík je o ${formatAmount(basketDifference, currency)} levnější, doprava je v Bavorsku o ${formatAmount(transportDifference, currency)} ${transportIsCheaperInDe ? "levnější" : "dražší"}, výsledný rozdíl ${formatAmount(Math.abs(result.difference), currency)}.`
+      : `Der Warenkorb in ${basketIsCheaperInDe ? "Bayern" : "Tschechien"} ist um ${formatAmount(basketDifference, currency)} günstiger, die Fahrtkosten sind in Bayern um ${formatAmount(transportDifference, currency)} ${transportIsCheaperInDe ? "günstiger" : "teurer"}, der Gesamtunterschied beträgt ${formatAmount(Math.abs(result.difference), currency)}.`);
 
   const visibleIndexes = PRODUCTS.map((product, index) => ({ product, index })).filter(({ product }) =>
     (category === "Vše" || product.category === category) &&
@@ -135,7 +143,7 @@ export default function Calculator() {
           })}
         </div>
 
-        <div aria-live="polite" className="mt-5 rounded-[24px] border border-[#E6E9EE] bg-white p-5 sm:p-6"><p className="text-xl font-extrabold">{verdict}</p>{!empty&&!practicalTie&&<p className="mt-3 text-[#4A5563]">{language=== "CZ"?`zahraniční košík je o ${formatAmount(basketDifference,currency)} levnější, doprava vychází o ${formatAmount(transportDifference,currency)} víc, výsledný rozdíl ${formatAmount(Math.abs(result.difference),currency)}`:`Der Warenkorb im Ausland ist um ${formatAmount(basketDifference,currency)} günstiger, die Fahrkosten sind um ${formatAmount(transportDifference,currency)} höher, der Gesamtunterschied beträgt ${formatAmount(Math.abs(result.difference),currency)}`}</p>}</div>
+        <div aria-live="polite" className="mt-5 rounded-[24px] border border-[#E6E9EE] bg-white p-5 sm:p-6"><p className="text-xl font-extrabold">{verdict}</p>{!empty&&!practicalTie&&<p className="mt-3 text-[#4A5563]">{comparisonText}</p>}</div>
         <p className="mt-4 text-xs leading-5 text-[#5B6572]">{language=== "CZ"?"Modelové předpoklady: kurz 1 € = 25 Kč; nafta 37 Kč/l; spotřeba 6 l/100 km (2,22 Kč/km). Nejde o garanci úspory.":"Modellannahmen: Kurs 1 € = 25 Kč; Diesel 37 Kč/l; Verbrauch 6 l/100 km (2,22 Kč/km). Dies ist keine Spargarantie."}</p>
       </div>
     </section>
