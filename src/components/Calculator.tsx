@@ -15,9 +15,9 @@ export default function Calculator() {
   const { language } = useLanguage();
 
   const result = useMemo(() => calculate(quantities, tripType, distance), [quantities, tripType, distance]);
-  const czBetter = result.difference < -2;
-  const deBetter = result.difference > 2;
-  const practicalTie = Math.abs(result.difference) <= 2;
+  const czBetter = result.czTotal < result.deTotal - 2;
+  const deBetter = result.deTotal < result.czTotal - 2;
+  const practicalTie = !czBetter && !deBetter;
   const empty = result.czBasket === 0;
 
   const setScenario = (type: "default" | "long" | "small") => {
